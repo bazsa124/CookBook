@@ -243,3 +243,17 @@ Hungarian and English share one pattern table.
   `OkHttpDataSource(api.http)`; this replaces the "no new dependency" choice in §12.
 - **Target phones are Xiaomi:** arm64-v8a only; MIUI/HyperOS battery saver must be set to
   "No restrictions" for background grocery sync.
+
+## 15. Browser view (added 2026-12-18)
+
+- **What:** `/recipes`, a read-only web page that mirrors the app's Recipes tab and adds filters
+  that need a wide screen (sort, time, ingredient count, servings, language coverage, origin,
+  recently changed, photo/video, no optional ingredients, every tag with counts). This revisits
+  "no web interface" for reading only. Editing stays in the app.
+- **No new API:** it uses `/api/export` for the data and `/api/recipes` (the index) for text,
+  pantry, include and exclude, as the app does online. All other filtering happens in the browser.
+- **Auth:** the HTML/JS/CSS shell is public and holds no data. Every call carries the bearer
+  token, kept in `localStorage`. Photos and the PDF are fetched with it and shown as `blob:` URLs.
+  CSP `default-src 'self'; img-src 'self' blob:`. Recipe text (web imports) is only ever set as
+  text, never parsed as HTML.
+- **Files:** `internal/api/web/` (embedded with `go:embed`, routes in `web.go`).

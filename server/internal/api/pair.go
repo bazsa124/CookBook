@@ -115,7 +115,8 @@ h1{color:#a4462a}a.btn{display:block;text-align:center;background:#a4462a;color:
 text-decoration:none;font-weight:600;margin:12px 0}a.btn.alt{background:#f3e6df;color:#a4462a}.muted{color:#6b6158;font-size:14px}
 [hidden]{display:none}</style></head><body>
 <h1>CookBook</h1>
-<p>This is the recipe server ({{.Recipes}} recipes). Recipes are viewed and edited in the Android app, not in the browser.</p>
+<p>This is the recipe server ({{.Recipes}} recipes). Recipes are edited in the Android app; the browser view lists and filters them.</p>
+<a class="btn alt" id="web" href="/recipes">Browse recipes in the browser</a>
 <div id="pair" hidden>
   <a class="btn" id="open" href="#">Open in CookBook app</a>
   <p class="muted">Fills in this server and its token in the app.</p>
@@ -129,6 +130,7 @@ if (m) {
   document.getElementById('pair').hidden = false;
   document.getElementById('nopair').hidden = true;
   document.getElementById('open').href = 'cookbook://pair?server=' + encodeURIComponent(location.host) + '&token=' + m[1];
+  document.getElementById('web').href = '/recipes#token=' + m[1];
 }
 </script>
 </body></html>`))

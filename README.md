@@ -70,7 +70,7 @@ Then restart the server (it re-indexes on start). Re-running skips recipes that 
 
 ## 4. Phone
 
-The server does not have a web interface: recipes are only in the Android app.
+Recipes are edited in the Android app. The browser view (below) is read-only.
 
 1. Copy `app-debug.apk` to `<data>/cookbook.apk`. The phone can then download it from
    `http://<tailscale-ip>:8738/`.
@@ -106,6 +106,21 @@ phone Settings shows the load error.
 needs Go, gomobile, a JDK and the Android NDK 27.3.13750724, then `sh android/tsnode/build.sh`.
 To update: `cd android/tsnode && go get tailscale.com@v1.NNN.N && go mod tidy`, then build. The
 design and its pitfalls are in TVhome's `docs/tailscale-embedding.md`.
+
+## Browser view
+
+`http://<tailscale-ip>:8738/recipes` lists the book in any browser on the tailnet. It has the
+app's Recipes tab (search, categories, cooking methods, top tags, favourites, pantry / include /
+exclude with the "have 2/3, missing …" bar). It also has filters the phone has no room for:
+sort order, maximum total time, maximum number of ingredients, minimum servings, language
+(both, HU only, EN only, translation missing), own or imported, recently changed, has a photo,
+has a video, no optional ingredients, and every tag with its count. A click opens the recipe
+(ingredients, steps with filled-in amounts and timers, notes, PDF).
+
+The page asks for the token once and keeps it in that browser's `localStorage`. The landing
+page's pairing link (`#pair=…`) also fills it in. The filters are kept in the address bar, so a
+view can be bookmarked; the token never is. Favourites in the browser are separate from the
+phone's. The page is embedded in the server binary (`internal/api/web/`); it has no build step.
 
 ## Auto-translate
 
