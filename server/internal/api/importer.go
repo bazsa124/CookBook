@@ -48,10 +48,16 @@ func (s *Server) sourceIndex() map[string]string {
 	return out
 }
 
-// KnownSource reports an existing recipe imported from u.
+// KnownSource reports an existing recipe imported from u, or from another
+// address of the same recipe (feeds.Variants).
 func (s *Server) KnownSource(u string) (string, bool) {
-	id, ok := s.sourceIndex()[u]
-	return id, ok
+	idx := s.sourceIndex()
+	for _, v := range feeds.Variants(u) {
+		if id, ok := idx[v]; ok {
+			return id, true
+		}
+	}
+	return "", false
 }
 
 // ImportDraft saves a scraped recipe: tags, photo, index, PDF, and (if

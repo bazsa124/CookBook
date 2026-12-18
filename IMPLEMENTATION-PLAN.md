@@ -188,6 +188,10 @@ linked to ingredients automatically; that is safer done by hand in the editor.
   in `feeds.json`: imported, skipped with a reason, or already in the book. A permanent failure
   (not a recipe, 404, disallowed) is never retried; a network error is retried next run. At most 8
   pages are fetched per source per run, so a feed full of articles can't turn into a crawl.
+- **One recipe, two addresses.** BBC Good Food's sitemap lists each recipe twice, at `/recipes/x` and
+  at its US edition's `/us/recipes/x`, and both were imported (30 pairs by 2026-12-18; the `/us/`
+  copies were removed). `feeds.Variants` maps such twins (the `regional` table) and is used by
+  discovery, the `feeds.json` check and `KnownSource`, which also covers a pasted link.
 - **Sources left out on purpose:** allrecipes.com and seriouseats.com block automated requests
   intermittently. mindmegette.hu has no usable sitemap, and streetkitchen.hu's sitemap only lists
   category pages. A single-link import still works for them when the site allows it.

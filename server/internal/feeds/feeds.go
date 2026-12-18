@@ -13,6 +13,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -292,8 +293,13 @@ func (r *Runner) runSource(ctx context.Context, src Source, want int) (int, erro
 		if imported >= want || tries >= maxTries || ctx.Err() != nil {
 			break
 		}
+		seen := false
 		r.mu.Lock()
-		_, seen := r.st.Seen[u]
+		for _, v := range Variants(u) {
+			if _, ok := r.st.Seen[v]; ok {
+				seen = true
+			}
+		}
 		r.mu.Unlock()
 		if seen {
 			continue
@@ -341,6 +347,30 @@ func (r *Runner) MarkImported(u, id string) {
 }
 
 // --- discovery ---------------------------------------------------------------------
+
+// regional maps sites that publish each recipe twice to the path prefix of
+// their second edition. BBC Good Food's US edition: /us/recipes/x is
+// /recipes/x in US units.
+var regional = map[string]string{"bbcgoodfood.com": "/us"}
+
+// Variants returns every address of the recipe at u, u first.
+func Variants(u string) []string {
+	p, err := url.Parse(u)
+	if err != nil {
+		return []string{u}
+	}
+	prefix, ok := regional[strings.TrimPrefix(strings.ToLower(p.Hostname()), "www.")]
+	if !ok {
+		return []string{u}
+	}
+	twin := *p
+	if rest, cut := strings.CutPrefix(p.Path, prefix+"/"); cut {
+		twin.Path = "/" + rest
+	} else {
+		twin.Path = prefix + p.Path
+	}
+	return []string{u, twin.String()}
+}
 
 var (
 	itemLinkRe = regexp.MustCompile(`(?s)<item\b.*?<link>\s*(?:<!\[CDATA\[)?\s*([^<\s\]]+)`)
@@ -432,7 +462,9 @@ func Discover(ctx context.Context, f *scrape.Fetcher, src Source) ([]string, err
 		if seen[u] || (include != nil && !include.MatchString(u)) {
 			continue
 		}
-		seen[u] = true
+		for _, v := range Variants(u) {
+			seen[v] = true
+		}
 		out = append(out, u)
 		if len(out) >= 60 {
 			break

@@ -106,6 +106,68 @@ func TestPerSourceLimit(t *testing.T) {
 	}
 }
 
+func TestVariants(t *testing.T) {
+	for in, want := range map[string]string{
+		"https://www.bbcgoodfood.com/us/recipes/x": "https://www.bbcgoodfood.com/us/recipes/x https://www.bbcgoodfood.com/recipes/x",
+		"https://www.bbcgoodfood.com/recipes/x":    "https://www.bbcgoodfood.com/recipes/x https://www.bbcgoodfood.com/us/recipes/x",
+		"https://www.nosalty.hu/recept/x":          "https://www.nosalty.hu/recept/x",
+	} {
+		if got := strings.Join(Variants(in), " "); got != want {
+			t.Errorf("Variants(%s) = %s", in, got)
+		}
+	}
+}
+
+// A site that lists each recipe twice (BBC Good Food's /us/ edition) gets one
+// copy, whichever address comes first, in the same run or a later one.
+func TestRegionalTwinsAreOneRecipe(t *testing.T) {
+	var srv *httptest.Server
+	var feed []string
+	srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.URL.Path == "/feed":
+			fmt.Fprint(w, "<rss><channel>")
+			for _, p := range feed {
+				fmt.Fprintf(w, "<item><title>x</title><link>%s%s</link></item>", srv.URL, p)
+			}
+			fmt.Fprint(w, "</channel></rss>")
+		case strings.Contains(r.URL.Path, "/r/"):
+			fmt.Fprint(w, recipePage(r.URL.Path[strings.LastIndex(r.URL.Path, "/")+1:]))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+	host := strings.TrimPrefix(srv.URL, "http://")
+	host = host[:strings.LastIndex(host, ":")]
+	regional[host] = "/us"
+	defer delete(regional, host)
+
+	f := scrape.NewFetcher()
+	f.MinDelay = 0
+	var saved []string
+	save := func(_ context.Context, d *scrape.Draft, _ string) (string, error) {
+		saved = append(saved, d.Recipe.Title["en"])
+		return d.Recipe.Title["en"], nil
+	}
+	none := func(string) (string, bool) { return "", false }
+	cfg := Config{Enabled: true, IntervalHours: 24, PerSource: 5,
+		Sources: []Source{{Name: "fake", Lang: "en", Kind: "rss", Enabled: true, URL: srv.URL + "/feed"}}}
+	dir := t.TempDir()
+
+	feed = []string{"/us/r/soup", "/r/soup"}
+	if err := NewRunner(dir, cfg, f, save, none).Run(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	feed = []string{"/r/soup", "/us/r/cake"}
+	if err := NewRunner(dir, cfg, f, save, none).Run(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Join(saved, ",") != "soup,cake" {
+		t.Errorf("saved %v, want soup,cake", saved)
+	}
+}
+
 func TestParseConfig(t *testing.T) {
 	c, err := ParseConfig([]byte(`{"per_source": 5}`))
 	if err != nil || c.PerSource != 5 || len(c.Sources) != len(Defaults().Sources) || !c.Enabled {
@@ -152,8 +214,10 @@ func TestLoopRunsOnAFreshInstall(t *testing.T) {
 		Sources: []Source{{Name: "fake", Kind: "rss", Enabled: true, URL: site.URL + "/feed"}}}
 	r := NewRunner(t.TempDir(), cfg, f, save, func(string) (string, bool) { return "", false })
 	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-	go r.Loop(ctx, 0)
+	done := make(chan struct{})
+	// Wait for the loop to stop writing feeds.json, or Windows can't remove the temp dir.
+	defer func() { cancel(); <-done }()
+	go func() { r.Loop(ctx, 0); close(done) }()
 	select {
 	case <-saved:
 	case <-time.After(10 * time.Second):
