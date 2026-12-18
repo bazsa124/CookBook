@@ -4,7 +4,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
@@ -12,6 +14,11 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.File
 import java.io.IOException
+import java.net.InetSocketAddress
+import java.net.Proxy
+import java.net.ProxySelector
+import java.net.SocketAddress
+import java.net.URI
 import java.util.concurrent.TimeUnit
 
 /** An error the server explained, as opposed to "could not reach it". */
@@ -42,7 +49,8 @@ class Api(private val settings: Settings) {
 	/** Shared with Coil, so images carry the token too. */
 	val http: OkHttpClient = OkHttpClient.Builder()
 		.connectTimeout(8, TimeUnit.SECONDS)
-		// Saving compiles PDFs on an old laptop; translation waits on an LLM.
+		// Saving compiles PDFs on an old laptop; translation waits on an LLM. Also longer than the
+		// built-in node's 30 s wait for the tailnet.
 		.readTimeout(120, TimeUnit.SECONDS)
 		.addInterceptor { chain ->
 			val req = chain.request()
@@ -52,7 +60,45 @@ class Api(private val settings: Settings) {
 				chain.proceed(req.newBuilder().header("Authorization", "Bearer ${settings.token}").build())
 			} else chain.proceed(req)
 		}
+		// Built-in Tailscale: requests to the server go through the node's loopback proxy,
+		// starting the node first if it isn't running (just in time).
+		.addInterceptor { chain ->
+			val req = chain.request()
+			if (!viaTailnet(req.url)) return@addInterceptor chain.proceed(req)
+			Tailnet.using {
+				val auth = Tailnet.proxyAuth ?: Tailnet.awaitProxy(10_000)
+					?: throw IOException("Tailscale: " + Tailnet.startError.ifEmpty { "not running" })
+				// Plain HTTP goes to the proxy as is, so the header rides along. For HTTPS it would
+				// reach the server inside the tunnel; CONNECT gets it from the authenticator instead.
+				chain.proceed(if (req.isHttps) req else req.newBuilder().header("Proxy-Authorization", auth).build())
+			}
+		}
+		.proxySelector(object : ProxySelector() {
+			private val system = ProxySelector.getDefault()
+			// Never NO_PROXY for the server while the node is down: a dead address makes the
+			// request fail instead of leaving on whatever network the phone is on.
+			override fun select(uri: URI?): List<Proxy> =
+				if (uri != null && viaTailnet(uri.host)) listOf(Tailnet.proxy ?: dead)
+				else system?.select(uri) ?: listOf(Proxy.NO_PROXY)
+
+			override fun connectFailed(uri: URI?, sa: SocketAddress?, ioe: IOException?) {}
+		})
+		.proxyAuthenticator { _, response ->
+			val auth = Tailnet.proxyAuth
+			if (auth == null || response.request.header("Proxy-Authorization") != null) null
+			else response.request.newBuilder().header("Proxy-Authorization", auth).build()
+		}
 		.build()
+
+	private val dead = Proxy(Proxy.Type.HTTP, InetSocketAddress("127.0.0.1", 9))
+
+	private fun viaTailnet(url: HttpUrl) = viaTailnet(url.host)
+
+	private fun viaTailnet(host: String?): Boolean {
+		if (host == null || !Tailnet.enabled) return false
+		val server = settings.baseUrl().toHttpUrlOrNull()?.host ?: return false
+		return host.equals(server, ignoreCase = true)
+	}
 
 	private val jsonType = "application/json; charset=utf-8".toMediaType()
 

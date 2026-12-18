@@ -88,13 +88,17 @@ func (s *Server) Handler() http.Handler {
 	})
 
 	// Everything under /api/ needs the token. The few pages outside it are
-	// public on the tailnet (landing page, APK) or loopback-only (pairing).
+	// public on the tailnet (landing page, APK, the data-less /recipes shell)
+	// or loopback-only (pairing).
 	root := http.NewServeMux()
 	root.Handle("/api/", s.auth(mux))
 	root.HandleFunc("GET /{$}", s.landing)
 	root.HandleFunc("GET /app.apk", s.apk)
 	root.HandleFunc("GET /pair", s.pairPage)
 	root.HandleFunc("GET /pair.png", s.pairQR)
+	root.HandleFunc("GET /recipes", serveWeb("recipes.html", "text/html; charset=utf-8"))
+	root.HandleFunc("GET /recipes.js", serveWeb("recipes.js", "text/javascript; charset=utf-8"))
+	root.HandleFunc("GET /recipes.css", serveWeb("recipes.css", "text/css; charset=utf-8"))
 	root.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 	})

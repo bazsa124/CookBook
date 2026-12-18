@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CookBook</title>
+<link rel="stylesheet" href="/recipes.css">
+<script src="/recipes.js" defer></script>
+</head>
+<body>
+<header class="bar">
+  <h1 data-t="recipes">Receptek</h1>
+  <span class="grow"></span>
+  <span id="count" class="muted"></span>
+  <div class="seg" role="group" aria-label="Language">
+    <button id="lang-hu" type="button">HU</button><button id="lang-en" type="button">EN</button>
+  </div>
+  <button id="logout" type="button" class="link" data-t="logout">Kijelentkezés</button>
+</header>
+
+<!-- Asked once per browser; kept in localStorage. -->
+<form id="login" class="card login" hidden>
+  <p data-t="tokenAsk">Add meg a szerver tokenjét (a szerver token fájljából).</p>
+  <input id="token" type="password" autocomplete="off" placeholder="Token">
+  <button type="submit" class="btn" data-t="open">Megnyit</button>
+  <p id="login-error" class="error"></p>
+</form>
+
+<main id="app" hidden>
+  <aside class="filters">
+    <div class="search">
+      <input id="q" type="search" data-tp="search" placeholder="Keresés…">
+    </div>
+
+    <!-- Same filters as the app's list tab… -->
+    <div id="categories" class="chips"></div>
+    <div id="quick" class="chips"></div>
+    <details id="more-ing">
+      <summary data-t="filters">Szűrők</summary>
+      <label><span data-t="pantry">Mi van itthon?</span><input id="pantry" data-tp="pantryHint"></label>
+      <label><span data-t="include">Tartalmazza</span><input id="include" data-tp="ingredientsHint"></label>
+      <label><span data-t="exclude">Ne tartalmazza</span><input id="exclude" data-tp="ingredientsHint"></label>
+    </details>
+
+    <!-- …and more that only the browser has room for. -->
+    <details id="more">
+      <summary data-t="moreFilters">További szűrők</summary>
+      <label><span data-t="sort">Rendezés</span><select id="sort"></select></label>
+      <label><span data-t="maxTime">Teljes idő legfeljebb</span><select id="maxTime"></select></label>
+      <label><span data-t="maxIngredients">Hozzávalók legfeljebb</span><select id="maxIng"></select></label>
+      <label><span data-t="minServings">Legalább ennyi adag</span><input id="minServings" type="number" min="0" step="1"></label>
+      <label><span data-t="translation">Nyelv</span><select id="langs"></select></label>
+      <label><span data-t="origin">Eredet</span><select id="origin"></select></label>
+      <label><span data-t="added">Hozzáadva</span><select id="added"></select></label>
+      <label><span data-t="updated">Módosítva</span><select id="updated"></select></label>
+      <div class="checks">
+        <label class="check"><input id="hasPhoto" type="checkbox"><span data-t="hasPhoto">Van fotó</span></label>
+        <label class="check"><input id="hasVideo" type="checkbox"><span data-t="hasVideo">Van videó</span></label>
+        <label class="check"><input id="noOptional" type="checkbox"><span data-t="noOptional">Nincs opcionális hozzávaló</span></label>
+      </div>
+      <label><span data-t="allTags">Minden címke</span></label>
+      <div id="alltags" class="chips wrap small"></div>
+    </details>
+    <button id="clear" type="button" class="btn alt" data-t="clear">Szűrők törlése</button>
+  </aside>
+
+  <section class="results">
+    <div id="status" class="muted"></div>
+    <ul id="list" class="list"></ul>
+  </section>
+</main>
+
+<dialog id="detail">
+  <form method="dialog"><button class="close" aria-label="Close">✕</button></form>
+  <div id="detail-body"></div>
+</dialog>
+</body>
+</html>

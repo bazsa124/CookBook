@@ -2,8 +2,11 @@ package dev.cookbook.ui
 
 import android.content.Intent
 import android.net.Uri
-import android.widget.MediaController
-import android.widget.VideoView
+import androidx.media3.common.MediaItem
+import androidx.media3.datasource.okhttp.OkHttpDataSource
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.ui.PlayerView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -40,9 +43,10 @@ fun StepMedia(recipeId: String, file: String, modifier: Modifier) {
 
 /**
  * Poster frame with a play button; tapping streams the video from the server
- * (with seeking) in the platform player. Videos are not cached for offline
+ * (with seeking) in Media3. Videos are not cached for offline
  * use: they would crowd the photo cache out.
  */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class) // OkHttpDataSource
 @Composable
 fun StepVideo(recipeId: String, file: String, modifier: Modifier) {
 	val app = LocalApp.current
@@ -58,22 +62,23 @@ fun StepVideo(recipeId: String, file: String, modifier: Modifier) {
 		return
 	}
 	val url = app.api.mediaUrl(recipeId, file)
-	val token = app.settings.token
-	var view by remember { mutableStateOf<VideoView?>(null) }
-	DisposableEffect(url) { onDispose { view?.stopPlayback() } }
+	val context = LocalContext.current
+	// Through the app's OkHttp client: the token and the built-in Tailscale node apply, and range
+	// requests make seeking work.
+	val player = remember(url) {
+		ExoPlayer.Builder(context)
+			.setMediaSourceFactory(DefaultMediaSourceFactory(OkHttpDataSource.Factory(app.api.http)))
+			.build().apply {
+				setMediaItem(MediaItem.fromUri(url))
+				playWhenReady = true
+				prepare()
+			}
+	}
+	DisposableEffect(player) { onDispose { player.release() } }
 	AndroidView(
 		modifier = modifier.background(Color.Black),
-		factory = { ctx ->
-			VideoView(ctx).apply {
-				view = this
-				val controls = MediaController(ctx)
-				controls.setAnchorView(this)
-				setMediaController(controls)
-				// The platform player sends these headers on every range request.
-				setVideoURI(Uri.parse(url), mapOf("Authorization" to "Bearer $token"))
-				setOnPreparedListener { start() }
-			}
-		},
+		factory = { ctx -> PlayerView(ctx).apply { this.player = player } },
+		update = { it.player = player },
 	)
 }
 

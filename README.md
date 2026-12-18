@@ -70,7 +70,7 @@ Then restart the server (it re-indexes on start). Re-running skips recipes that 
 
 ## 4. Phone
 
-The server does not have a web interface: recipes are only in the Android app.
+Recipes are edited in the Android app. The browser view (below) is read-only.
 
 1. Copy `app-debug.apk` to `<data>/cookbook.apk`. The phone can then download it from
    `http://<tailscale-ip>:8738/`.
@@ -81,6 +81,47 @@ The server does not have a web interface: recipes are only in the Android app.
 
 Manual alternative: in the app's **Settings**, enter the Tailscale IP (port 8738 is added
 automatically) and the token, then tap **Test connection**.
+
+### Without the Tailscale app (built-in Tailscale)
+
+The app carries its own Tailscale node (ported from TVhome's `tsnode/`). It joins the tailnet as a
+device of its own (`cookbook-<phone model>`), with no Tailscale app, no VPN slot and no root, and
+only the app's requests to the server go through it.
+
+1. **Settings → Built-in Tailscale** on.
+2. Tap **Log in to Tailscale** (opens the browser), or paste an auth key (non-ephemeral,
+   pre-approved; the app forgets it once registered).
+3. In the admin console: **Machines → the phone → Disable key expiry.**
+
+It runs just in time: started when the app comes to the front (after the first frame), or on
+demand by a background request such as the offline grocery sync, and stopped once the app is in the
+background and the node has been idle for a minute. Reconnecting takes ~2 s.
+
+**Xiaomi / Redmi / POCO (MIUI, HyperOS):** set **Settings → Apps → CookBook → Battery saver → No
+restrictions**, otherwise background network is cut and the grocery list only syncs when the app
+is open. The node library is built for `arm64-v8a` only (every current phone); on a 32-bit-only
+phone Settings shows the load error.
+
+**Building the node** (only when updating Tailscale; `android/app/libs/tsnode.aar` is checked in):
+needs Go, gomobile, a JDK and the Android NDK 27.3.13750724, then `sh android/tsnode/build.sh`.
+To update: `cd android/tsnode && go get tailscale.com@v1.NNN.N && go mod tidy`, then build. The
+design and its pitfalls are in TVhome's `docs/tailscale-embedding.md`.
+
+## Browser view
+
+`http://<tailscale-ip>:8738/recipes` lists the book in any browser on the tailnet. It has the
+app's Recipes tab (search, categories, cooking methods, top tags, favourites, pantry / include /
+exclude with the "have 2/3, missing …" bar). It also has filters the phone has no room for:
+sort order, maximum total time, maximum number of ingredients, minimum servings, language
+(both, HU only, EN only, translation missing), own or imported, recently added, recently changed, has a photo,
+has a video, no optional ingredients, and every tag with its count. A click opens the recipe
+(ingredients, steps with filled-in amounts and timers, notes, PDF).
+
+The page asks for the token once and keeps it in that browser's `localStorage`. The landing
+page's pairing link (`#pair=…`) also fills it in. The filters are kept in the address bar, so a
+view can be bookmarked; the token never is. Favourites in the browser are separate from the
+phone's. The app's list has the "recently added" filter too (the filter button → Added: last 7 /
+30 / 90 days). The page is embedded in the server binary (`internal/api/web/`); it has no build step.
 
 ## Auto-translate
 

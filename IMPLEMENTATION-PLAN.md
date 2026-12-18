@@ -223,3 +223,39 @@ Hungarian and English share one pattern table.
 - **Offline recipe editing.** Recipes are read-only offline (cached export) and edits need the
   server; `rev` makes conflicts visible instead of silent. The grocery list is the exception and
   works fully offline: add and remove recipes and items, tick items, change servings (§4).
+
+## 14. Built-in Tailscale (added 2026-12-18)
+
+- **Why:** the phone no longer needs the Tailscale app (or its VPN slot). Ported from TVhome:
+  `android/tsnode/` (tsnet + loopback HTTP proxy, gomobile) and `data/Tailnet.kt`. Opt-in
+  (Settings), so phones that already run the Tailscale app keep working unchanged.
+- **Only the server goes through it:** `Api.http`'s proxy selector sends the configured server
+  host to the node's proxy, or to a dead `127.0.0.1:9` while none runs (never `NO_PROXY`, so a
+  request can't leak onto the local network). Other hosts keep the system default.
+  `Proxy-Authorization` (random per start) rides on plain HTTP only; `CONNECT` gets it from the
+  authenticator.
+- **Just in time:** started after the first frame when the app comes to the front, or by the
+  first request that needs it; requests are counted, and the node stops once the app is in the
+  background, nothing is in flight and nothing was sent for 60 s.
+- **No LAN fast path** (TVhome has one): the server binds only to loopback and Tailscale
+  addresses, so there is nothing to reach on the LAN.
+- **Video:** `VideoView` can't use a proxy, so step videos now play with Media3 through
+  `OkHttpDataSource(api.http)`; this replaces the "no new dependency" choice in §12.
+- **Target phones are Xiaomi:** arm64-v8a only; MIUI/HyperOS battery saver must be set to
+  "No restrictions" for background grocery sync.
+
+## 15. Browser view (added 2026-12-18)
+
+- **What:** `/recipes`, a read-only web page that mirrors the app's Recipes tab and adds filters
+  that need a wide screen (sort, time, ingredient count, servings, language coverage, origin,
+  recently added, recently changed, photo/video, no optional ingredients, every tag with counts). This revisits
+  "no web interface" for reading only. Editing stays in the app.
+- **No new API:** it uses `/api/export` for the data and `/api/recipes` (the index) for text,
+  pantry, include and exclude, as the app does online. All other filtering happens in the browser.
+- **Auth:** the HTML/JS/CSS shell is public and holds no data. Every call carries the bearer
+  token, kept in `localStorage`. Photos and the PDF are fetched with it and shown as `blob:` URLs.
+  CSP `default-src 'self'; img-src 'self' blob:`. Recipe text (web imports) is only ever set as
+  text, never parsed as HTML.
+- **Files:** `internal/api/web/` (embedded with `go:embed`, routes in `web.go`).
+- **Recently added** (by `created`, not edits) is in both the browser view and the app's list filters
+  (7 / 30 / 90 days).
