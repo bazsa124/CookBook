@@ -2,6 +2,7 @@ package dev.cookbook.ui
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
@@ -148,8 +150,10 @@ fun ListScreen(nav: NavHostController) {
 						OutlinedTextField(exclude, { exclude = it }, label = { Text(s.exclude) },
 							placeholder = { Text(s.ingredientsHint) }, singleLine = true, modifier = Modifier.weight(1f))
 					}
-					// Recently added recipes (by creation date, not edits).
-					Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+					// Recently added recipes (by creation date, not edits). Scrolls rather than squeezing a chip
+					// when it doesn't fit (large font sizes).
+					Row(Modifier.horizontalScroll(rememberScrollState()),
+						horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
 						Text(s.addedWithin, style = MaterialTheme.typography.labelLarge)
 						listOf(7, 30, 90).forEach { d ->
 							FilterChip(addedDays == d, { addedDays = if (addedDays == d) 0 else d }, label = { Text(s.days(d)) })
