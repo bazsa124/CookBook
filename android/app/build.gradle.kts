@@ -32,6 +32,11 @@ android {
 	kotlinOptions { jvmTarget = "11" }
 
 	buildFeatures { compose = true }
+
+	packaging {
+		// libgojni.so is already stripped; skips the NDK strip step (no NDK needed to build the app).
+		jniLibs.keepDebugSymbols += "**/libgojni.so"
+	}
 }
 
 dependencies {
@@ -56,6 +61,15 @@ dependencies {
 	implementation(libs.okhttp)
 	implementation(libs.kotlinx.serialization.json)
 	implementation(libs.coil.compose)
+
+	// Step videos stream through the same OkHttp client, so they work over the built-in node too
+	// (the platform VideoView can't use a proxy).
+	implementation(libs.media3.exoplayer)
+	implementation(libs.media3.ui)
+	implementation(libs.media3.okhttp)
+
+	// The embedded Tailscale node (gomobile, arm64-v8a): built by ../tsnode/build.sh, checked in.
+	implementation(files("libs/tsnode.aar"))
 
 	testImplementation(libs.junit)
 }

@@ -40,6 +40,10 @@ data class Strings(
 	val otherTags: String, val importHint: String,
 	val video: String, val watchVideo: String, val videoLink: String, val videoTooLarge: String,
 	val uploadingVideo: String,
+	val tsBuiltIn: String, val tsBuiltInHint: String, val tsAuthKey: String, val tsAuthKeyHint: String,
+	val tsLogin: String, val tsLogout: String, val tsXiaomiHint: String,
+	val tsConnected: String, val tsNeedsLogin: String, val tsApproval: String, val tsStopped: String,
+	val tsConnecting: String,
 )
 
 val HU = Strings(
@@ -85,6 +89,13 @@ val HU = Strings(
 	off = "kikapcsolva", otherTags = "További címkék",
 	video = "Videó", watchVideo = "Videó megnézése", videoLink = "Videó link (opcionális, pl. YouTube)",
 	videoTooLarge = "A videó túl nagy (legfeljebb 300 MB).", uploadingVideo = "Videó feltöltése…",
+	tsBuiltIn = "Beépített Tailscale",
+	tsBuiltInHint = "A Tailscale alkalmazás nélkül is eléri a szervert: a CookBook saját eszközként csatlakozik a tailnethez, csak amíg használod.",
+	tsAuthKey = "Auth key (opcionális)", tsAuthKeyHint = "tskey-auth-…",
+	tsLogin = "Bejelentkezés a Tailscale-be", tsLogout = "Kijelentkezés a tailnetről",
+	tsXiaomiHint = "Xiaomi/Redmi/POCO: Beállítások → Alkalmazások → CookBook → Akkumulátorkímélő → Nincs korlátozás, különben a háttérben nem szinkronizál a bevásárlólista.",
+	tsConnected = "Kapcsolódva", tsNeedsLogin = "Bejelentkezés szükséges", tsApproval = "Jóváhagyásra vár a Tailscale admin felületen",
+	tsStopped = "Nem fut (indul, amikor kell)", tsConnecting = "Kapcsolódás…",
 	importHint = "Bármely receptoldal linkje, pl. nosalty.hu, sobors.hu, bbcgoodfood.com. Böngészőből a Megosztás → CookBook is működik.",
 	pairHint = "Egyszerűbb: a szerver gépén nyisd meg a http://localhost:8738/pair oldalt, és olvasd be a QR-kódot a telefon kamerájával.",
 )
@@ -132,6 +143,13 @@ val EN = Strings(
 	off = "off", otherTags = "More tags",
 	video = "Video", watchVideo = "Watch video", videoLink = "Video link (optional, e.g. YouTube)",
 	videoTooLarge = "The video is too large (300 MB max).", uploadingVideo = "Uploading video…",
+	tsBuiltIn = "Built-in Tailscale",
+	tsBuiltInHint = "Reach the server without the Tailscale app: CookBook joins the tailnet as its own device, only while it's in use.",
+	tsAuthKey = "Auth key (optional)", tsAuthKeyHint = "tskey-auth-…",
+	tsLogin = "Log in to Tailscale", tsLogout = "Log out of the tailnet",
+	tsXiaomiHint = "Xiaomi/Redmi/POCO: Settings → Apps → CookBook → Battery saver → No restrictions, or the grocery list won't sync in the background.",
+	tsConnected = "Connected", tsNeedsLogin = "Login needed", tsApproval = "Waiting for approval in the Tailscale admin console",
+	tsStopped = "Not running (starts when needed)", tsConnecting = "Connecting…",
 	importHint = "A link to any recipe page, e.g. nosalty.hu, sobors.hu, bbcgoodfood.com. Share → CookBook from the browser works too.",
 	pairHint = "Easier: on the server machine open http://localhost:8738/pair and scan the QR code with the phone camera.",
 )

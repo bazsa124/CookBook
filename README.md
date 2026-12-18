@@ -82,6 +82,31 @@ The server does not have a web interface: recipes are only in the Android app.
 Manual alternative: in the app's **Settings**, enter the Tailscale IP (port 8738 is added
 automatically) and the token, then tap **Test connection**.
 
+### Without the Tailscale app (built-in Tailscale)
+
+The app carries its own Tailscale node (ported from TVhome's `tsnode/`). It joins the tailnet as a
+device of its own (`cookbook-<phone model>`), with no Tailscale app, no VPN slot and no root, and
+only the app's requests to the server go through it.
+
+1. **Settings → Built-in Tailscale** on.
+2. Tap **Log in to Tailscale** (opens the browser), or paste an auth key (non-ephemeral,
+   pre-approved; the app forgets it once registered).
+3. In the admin console: **Machines → the phone → Disable key expiry.**
+
+It runs just in time: started when the app comes to the front (after the first frame), or on
+demand by a background request such as the offline grocery sync, and stopped once the app is in the
+background and the node has been idle for a minute. Reconnecting takes ~2 s.
+
+**Xiaomi / Redmi / POCO (MIUI, HyperOS):** set **Settings → Apps → CookBook → Battery saver → No
+restrictions**, otherwise background network is cut and the grocery list only syncs when the app
+is open. The node library is built for `arm64-v8a` only (every current phone); on a 32-bit-only
+phone Settings shows the load error.
+
+**Building the node** (only when updating Tailscale; `android/app/libs/tsnode.aar` is checked in):
+needs Go, gomobile, a JDK and the Android NDK 27.3.13750724, then `sh android/tsnode/build.sh`.
+To update: `cd android/tsnode && go get tailscale.com@v1.NNN.N && go mod tidy`, then build. The
+design and its pitfalls are in TVhome's `docs/tailscale-embedding.md`.
+
 ## Auto-translate
 
 Set `GEMINI_API_KEY` (Google AI Studio, free tier) or `GROQ_API_KEY` in the environment or in

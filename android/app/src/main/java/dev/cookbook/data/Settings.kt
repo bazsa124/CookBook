@@ -64,6 +64,21 @@ class Settings(context: Context) {
 		_favorites.value = next
 	}
 
+	private val _builtInTailscale = MutableStateFlow(plain.getBoolean("ts_builtin", false))
+	/**
+	 * On: reach the server through the app's own Tailscale node ([Tailnet]), no Tailscale app needed.
+	 * Off: the phone must already be on the tailnet (the Tailscale app's VPN).
+	 */
+	val builtInTailscale: StateFlow<Boolean> = _builtInTailscale.asStateFlow()
+	fun setBuiltInTailscale(v: Boolean) {
+		plain.edit().putBoolean("ts_builtin", v).apply(); _builtInTailscale.value = v
+	}
+
+	/** Used only until the node has registered, then forgotten (the node's identity takes over). */
+	var tsAuthKey: String
+		get() = secure.getString("ts_auth_key", "").orEmpty()
+		set(v) = secure.edit().putString("ts_auth_key", v.trim()).apply()
+
 	var exportEtag: String
 		get() = plain.getString("export_etag", "").orEmpty()
 		set(v) = plain.edit().putString("export_etag", v).apply()

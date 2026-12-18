@@ -1,12 +1,15 @@
 package dev.cookbook
 
+import android.app.Activity
 import android.app.Application
+import android.os.Bundle
 import coil.ImageLoader
 import coil.ImageLoaderFactory
 import coil.disk.DiskCache
 import dev.cookbook.data.Api
 import dev.cookbook.data.Repository
 import dev.cookbook.data.Settings
+import dev.cookbook.data.Tailnet
 import dev.cookbook.logic.Timers
 import kotlinx.coroutines.launch
 
@@ -27,6 +30,9 @@ class CookBookApp : Application(), ImageLoaderFactory {
 		super.onCreate()
 		settings = Settings(this)
 		api = Api(settings)
+		Tailnet.init(this, settings)
+		Tailnet.onStopped = { api.http.connectionPool.evictAll() } // pooled connections point at the old proxy
+		registerActivityLifecycleCallbacks(ForegroundTracker)
 		repo = Repository(this, api, settings)
 		timers = Timers(this)
 		syncWhenOnline()
@@ -42,7 +48,7 @@ class CookBookApp : Application(), ImageLoaderFactory {
 		cm.registerDefaultNetworkCallback(object : android.net.ConnectivityManager.NetworkCallback() {
 			override fun onAvailable(network: android.net.Network) {
 				scope.launch {
-					kotlinx.coroutines.delay(2000) // let Tailscale re-establish its tunnel
+					kotlinx.coroutines.delay(2000) // let Tailscale re-establish its tunnel (the built-in node starts on demand)
 					if (repo.pendingOps.value > 0) repo.grocery()
 				}
 			}
@@ -59,4 +65,31 @@ class CookBookApp : Application(), ImageLoaderFactory {
 		.respectCacheHeaders(false)
 		.crossfade(true)
 		.build()
+}
+
+/**
+ * Tells [Tailnet] whether one of our activities is visible. On coming to the front the node is
+ * started, but only after the first frame: loading the 16 MB Go library while it is drawn
+ * stretched TVhome's cold start ~5x. Leaving lets the node stop once it is idle.
+ */
+private object ForegroundTracker : Application.ActivityLifecycleCallbacks {
+	private var started = 0
+
+	override fun onActivityStarted(activity: Activity) {
+		if (started++ == 0) {
+			activity.window.decorView.viewTreeObserver.registerFrameCommitCallback {
+				if (started > 0) Tailnet.onForeground()
+			}
+		}
+	}
+
+	override fun onActivityStopped(activity: Activity) {
+		if (--started == 0) Tailnet.onBackground()
+	}
+
+	override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
+	override fun onActivityResumed(activity: Activity) {}
+	override fun onActivityPaused(activity: Activity) {}
+	override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
+	override fun onActivityDestroyed(activity: Activity) {}
 }

@@ -33,6 +33,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
+import dev.cookbook.data.Tailnet
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -103,6 +104,8 @@ fun SettingsScreen(nav: NavHostController) {
 			) { Text(s.test) }
 			if (status.isNotEmpty()) Card { Text(status, Modifier.padding(12.dp)) }
 			Text(s.pairHint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+			TailscaleCard()
 
 			Text(s.language, style = MaterialTheme.typography.titleMedium)
 			SingleChoiceSegmentedButtonRow {
@@ -190,3 +193,79 @@ private fun shortTime(iso: String): String = runCatching {
 	val t = java.time.Instant.parse(iso).atZone(java.time.ZoneId.systemDefault())
 	"%02d-%02d %02d:%02d".format(t.monthValue, t.dayOfMonth, t.hour, t.minute)
 }.getOrDefault(iso)
+
+/** Built-in Tailscale: on/off, the node's state, and logging in (browser or auth key). */
+@Composable
+private fun TailscaleCard() {
+	val app = LocalApp.current
+	val s = LocalStrings.current
+	val context = androidx.compose.ui.platform.LocalContext.current
+	val scope = rememberCoroutineScope()
+	val enabled by app.settings.builtInTailscale.collectAsStateWithLifecycle()
+	var st by remember { mutableStateOf(Tailnet.Status.STOPPED) }
+	var authKey by remember { mutableStateOf(app.settings.tsAuthKey) }
+
+	// Poll while this screen shows it; Status() is a quick local call.
+	androidx.compose.runtime.LaunchedEffect(enabled) {
+		while (enabled) {
+			st = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Tailnet.status() }
+			if (st.running && authKey.isNotEmpty()) authKey = ""
+			kotlinx.coroutines.delay(2000)
+		}
+		st = Tailnet.Status.STOPPED
+	}
+
+	Text(s.tsBuiltIn, style = MaterialTheme.typography.titleMedium)
+	Card {
+		Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+			androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+				Text(s.tsBuiltInHint, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+				androidx.compose.material3.Switch(enabled, {
+					app.settings.setBuiltInTailscale(it)
+					app.api.http.connectionPool.evictAll() // direct connections must not be reused, nor proxied ones
+					Tailnet.onEnabledChanged()
+				})
+			}
+			if (!enabled) return@Column
+			Text(
+				when {
+					st.error.isNotEmpty() -> "✗ ${st.error}"
+					st.running -> "✓ ${s.tsConnected} · ${Tailnet.hostname} · ${st.ips.firstOrNull().orEmpty()}"
+					st.state == "NeedsLogin" -> s.tsNeedsLogin
+					st.state == "NeedsMachineAuth" -> s.tsApproval
+					st.state == "Stopped" -> s.tsStopped
+					else -> s.tsConnecting
+				},
+				style = MaterialTheme.typography.bodyMedium,
+			)
+			st.health.forEach { Text("⚠ $it", style = MaterialTheme.typography.bodySmall) }
+			// On a phone the interactive login just opens in the browser; no key needed.
+			if (st.state == "NeedsLogin" && st.authUrl.isNotEmpty()) {
+				Button(onClick = {
+					runCatching {
+						context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(st.authUrl)))
+					}
+				}) { Text(s.tsLogin) }
+			}
+			if (!st.running) {
+				OutlinedTextField(
+					authKey, { authKey = it }, label = { Text(s.tsAuthKey) }, placeholder = { Text(s.tsAuthKeyHint) },
+					singleLine = true, visualTransformation = PasswordVisualTransformation(),
+					modifier = Modifier.fillMaxWidth(),
+				)
+				if (authKey.isNotBlank() && authKey.trim() != app.settings.tsAuthKey) {
+					Button(onClick = {
+						// The key is read at start, so restart the node with it.
+						app.settings.tsAuthKey = authKey
+						Tailnet.stop(); Tailnet.start()
+					}) { Text(s.save) }
+				}
+			} else {
+				androidx.compose.material3.OutlinedButton(onClick = {
+					scope.launch(kotlinx.coroutines.Dispatchers.IO) { Tailnet.logout() }
+				}) { Text(s.tsLogout) }
+			}
+			Text(s.tsXiaomiHint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+		}
+	}
+}
