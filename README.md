@@ -113,14 +113,15 @@ design and its pitfalls are in TVhome's `docs/tailscale-embedding.md`.
 app's Recipes tab (search, categories, cooking methods, top tags, favourites, pantry / include /
 exclude with the "have 2/3, missing …" bar). It also has filters the phone has no room for:
 sort order, maximum total time, maximum number of ingredients, minimum servings, language
-(both, HU only, EN only, translation missing), own or imported, recently changed, has a photo,
+(both, HU only, EN only, translation missing), own or imported, recently added, recently changed, has a photo,
 has a video, no optional ingredients, and every tag with its count. A click opens the recipe
 (ingredients, steps with filled-in amounts and timers, notes, PDF).
 
 The page asks for the token once and keeps it in that browser's `localStorage`. The landing
 page's pairing link (`#pair=…`) also fills it in. The filters are kept in the address bar, so a
 view can be bookmarked; the token never is. Favourites in the browser are separate from the
-phone's. The page is embedded in the server binary (`internal/api/web/`); it has no build step.
+phone's. The app's list has the "recently added" filter too (the filter button → Added: last 7 /
+30 / 90 days). The page is embedded in the server binary (`internal/api/web/`); it has no build step.
 
 ## Auto-translate
 

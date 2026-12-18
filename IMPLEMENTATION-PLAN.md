@@ -248,7 +248,7 @@ Hungarian and English share one pattern table.
 
 - **What:** `/recipes`, a read-only web page that mirrors the app's Recipes tab and adds filters
   that need a wide screen (sort, time, ingredient count, servings, language coverage, origin,
-  recently changed, photo/video, no optional ingredients, every tag with counts). This revisits
+  recently added, recently changed, photo/video, no optional ingredients, every tag with counts). This revisits
   "no web interface" for reading only. Editing stays in the app.
 - **No new API:** it uses `/api/export` for the data and `/api/recipes` (the index) for text,
   pantry, include and exclude, as the app does online. All other filtering happens in the browser.
@@ -257,3 +257,5 @@ Hungarian and English share one pattern table.
   CSP `default-src 'self'; img-src 'self' blob:`. Recipe text (web imports) is only ever set as
   text, never parsed as HTML.
 - **Files:** `internal/api/web/` (embedded with `go:embed`, routes in `web.go`).
+- **Recently added** (by `created`, not edits) is in both the browser view and the app's list filters
+  (7 / 30 / 90 days).

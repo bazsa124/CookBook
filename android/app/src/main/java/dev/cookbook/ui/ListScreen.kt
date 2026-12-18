@@ -81,12 +81,13 @@ fun ListScreen(nav: NavHostController) {
 	var include by rememberSaveable { mutableStateOf("") }
 	var exclude by rememberSaveable { mutableStateOf("") }
 	var pantry by rememberSaveable { mutableStateOf("") }
+	var addedDays by rememberSaveable { mutableStateOf(0) }
 	var hits by remember { mutableStateOf<List<Repository.Hit>>(emptyList()) }
 	var busy by remember { mutableStateOf(false) }
 	var refreshing by remember { mutableStateOf(false) }
 
 	val query = Repository.Query(
-		text, category, tags.toSet(), terms(include), terms(exclude), terms(pantry), favOnly,
+		text, category, tags.toSet(), terms(include), terms(exclude), terms(pantry), favOnly, addedDays,
 	)
 	LaunchedEffect(query, export, favorites) {
 		delay(250) // debounce typing
@@ -128,7 +129,7 @@ fun ListScreen(nav: NavHostController) {
 						if (text.isNotEmpty()) IconButton(onClick = { text = "" }) { Icon(Icons.Outlined.Clear, null) }
 						IconButton(onClick = { showFilters = !showFilters }) {
 							Icon(Icons.Outlined.FilterList, s.filters,
-								tint = if (include + exclude + pantry != "") MaterialTheme.colorScheme.primary
+								tint = if (include + exclude + pantry != "" || addedDays > 0) MaterialTheme.colorScheme.primary
 								else MaterialTheme.colorScheme.onSurfaceVariant)
 						}
 					}
@@ -146,6 +147,13 @@ fun ListScreen(nav: NavHostController) {
 							placeholder = { Text(s.ingredientsHint) }, singleLine = true, modifier = Modifier.weight(1f))
 						OutlinedTextField(exclude, { exclude = it }, label = { Text(s.exclude) },
 							placeholder = { Text(s.ingredientsHint) }, singleLine = true, modifier = Modifier.weight(1f))
+					}
+					// Recently added recipes (by creation date, not edits).
+					Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+						Text(s.addedWithin, style = MaterialTheme.typography.labelLarge)
+						listOf(7, 30, 90).forEach { d ->
+							FilterChip(addedDays == d, { addedDays = if (addedDays == d) 0 else d }, label = { Text(s.days(d)) })
+						}
 					}
 				}
 			}

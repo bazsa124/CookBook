@@ -93,6 +93,8 @@ class Repository(context: Context, private val api: Api, private val settings: S
 		val exclude: List<String> = emptyList(),
 		val pantry: List<String> = emptyList(),
 		val favoritesOnly: Boolean = false,
+		/** Only recipes added in the last this many days; 0 = any. */
+		val addedDays: Int = 0,
 	) {
 		val isServerQuery get() = text.isNotBlank() || include.isNotEmpty() || exclude.isNotEmpty() || pantry.isNotEmpty()
 	}
@@ -108,7 +110,8 @@ class Repository(context: Context, private val api: Api, private val settings: S
 		val favs = settings.favorites.value
 		fun keep(r: Recipe) = (!q.favoritesOnly || r.id in favs) &&
 			(q.category == null || r.category == q.category) &&
-			q.tags.all { it in r.tags }
+			q.tags.all { it in r.tags } &&
+			(q.addedDays == 0 || addedWithin(r, q.addedDays))
 		if (q.isServerQuery && _online.value != false) {
 			try {
 				val res = api.search(q.text, q.category, q.tags.toList(), q.include, q.exclude, q.pantry)
@@ -121,6 +124,11 @@ class Repository(context: Context, private val api: Api, private val settings: S
 			}
 		}
 		return localSearch(all, q).filter { keep(it.recipe) }
+	}
+
+	private fun addedWithin(r: Recipe, days: Int): Boolean {
+		val created = r.created?.let { runCatching { java.time.OffsetDateTime.parse(it).toInstant() }.getOrNull() } ?: return false
+		return created.isAfter(java.time.Instant.now().minus(java.time.Duration.ofDays(days.toLong())))
 	}
 
 	private fun localSearch(all: List<Recipe>, q: Query): List<Hit> {

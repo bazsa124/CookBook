@@ -44,6 +44,7 @@ data class Strings(
 	val tsLogin: String, val tsLogout: String, val tsXiaomiHint: String,
 	val tsConnected: String, val tsNeedsLogin: String, val tsApproval: String, val tsStopped: String,
 	val tsConnecting: String,
+	val addedWithin: String, val days: (Int) -> String,
 )
 
 val HU = Strings(
@@ -96,6 +97,7 @@ val HU = Strings(
 	tsXiaomiHint = "Xiaomi/Redmi/POCO: Beállítások → Alkalmazások → CookBook → Akkumulátorkímélő → Nincs korlátozás, különben a háttérben nem szinkronizál a bevásárlólista.",
 	tsConnected = "Kapcsolódva", tsNeedsLogin = "Bejelentkezés szükséges", tsApproval = "Jóváhagyásra vár a Tailscale admin felületen",
 	tsStopped = "Nem fut (indul, amikor kell)", tsConnecting = "Kapcsolódás…",
+	addedWithin = "Hozzáadva", days = { "elmúlt $it nap" },
 	importHint = "Bármely receptoldal linkje, pl. nosalty.hu, sobors.hu, bbcgoodfood.com. Böngészőből a Megosztás → CookBook is működik.",
 	pairHint = "Egyszerűbb: a szerver gépén nyisd meg a http://localhost:8738/pair oldalt, és olvasd be a QR-kódot a telefon kamerájával.",
 )
@@ -150,6 +152,7 @@ val EN = Strings(
 	tsXiaomiHint = "Xiaomi/Redmi/POCO: Settings → Apps → CookBook → Battery saver → No restrictions, or the grocery list won't sync in the background.",
 	tsConnected = "Connected", tsNeedsLogin = "Login needed", tsApproval = "Waiting for approval in the Tailscale admin console",
 	tsStopped = "Not running (starts when needed)", tsConnecting = "Connecting…",
+	addedWithin = "Added", days = { "last $it days" },
 	importHint = "A link to any recipe page, e.g. nosalty.hu, sobors.hu, bbcgoodfood.com. Share → CookBook from the browser works too.",
 	pairHint = "Easier: on the server machine open http://localhost:8738/pair and scan the QR code with the phone camera.",
 )

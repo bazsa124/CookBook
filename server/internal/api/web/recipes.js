@@ -11,7 +11,7 @@ const T = {
     open: 'Megnyit', search: 'Keresés…', filters: 'Hozzávalók', pantry: 'Mi van itthon?', pantryHint: 'pl. tojás, liszt, sajt',
     include: 'Tartalmazza', exclude: 'Ne tartalmazza', ingredientsHint: 'vesszővel elválasztva',
     moreFilters: 'További szűrők', sort: 'Rendezés', maxTime: 'Teljes idő legfeljebb', maxIngredients: 'Hozzávalók legfeljebb',
-    minServings: 'Legalább ennyi adag', translation: 'Nyelv', origin: 'Eredet', updated: 'Módosítva',
+    minServings: 'Legalább ennyi adag', translation: 'Nyelv', origin: 'Eredet', added: 'Hozzáadva', updated: 'Módosítva',
     hasPhoto: 'Van fotó', hasVideo: 'Van videó', noOptional: 'Nincs opcionális hozzávaló', allTags: 'Minden címke',
     clear: 'Szűrők törlése', allCategories: 'Minden kategória', favorites: 'Kedvencek', any: 'bármennyi',
     sortRelevance: 'Találat szerint', sortTitle: 'Cím (A–Z)', sortTime: 'Leggyorsabb', sortIng: 'Legkevesebb hozzávaló',
@@ -28,7 +28,7 @@ const T = {
     open: 'Open', search: 'Search…', filters: 'Ingredients', pantry: 'What do I have?', pantryHint: 'e.g. egg, flour, cheese',
     include: 'Must include', exclude: 'Exclude', ingredientsHint: 'comma separated',
     moreFilters: 'More filters', sort: 'Sort', maxTime: 'Total time at most', maxIngredients: 'Ingredients at most',
-    minServings: 'At least this many servings', translation: 'Language', origin: 'Origin', updated: 'Changed',
+    minServings: 'At least this many servings', translation: 'Language', origin: 'Origin', added: 'Added', updated: 'Changed',
     hasPhoto: 'Has a photo', hasVideo: 'Has a video', noOptional: 'No optional ingredients', allTags: 'All tags',
     clear: 'Clear filters', allCategories: 'All categories', favorites: 'Favorites', any: 'any',
     sortRelevance: 'Best match', sortTitle: 'Title (A–Z)', sortTime: 'Quickest', sortIng: 'Fewest ingredients',
@@ -62,7 +62,7 @@ const fold = s => s.normalize('NFD').replace(/\p{Mn}+/gu, '').toLowerCase();
 
 const DEFAULTS = {
   q: '', category: '', tags: [], fav: false, pantry: '', include: '', exclude: '',
-  sort: 'relevance', maxTime: 0, maxIng: 0, minServings: 0, langs: '', origin: '', updated: 0,
+  sort: 'relevance', maxTime: 0, maxIng: 0, minServings: 0, langs: '', origin: '', added: 0, updated: 0,
   hasPhoto: false, hasVideo: false, noOptional: false,
 };
 let f = readState();
@@ -177,7 +177,7 @@ document.addEventListener('DOMContentLoaded', () => {
       timer = setTimeout(update, 250); // debounce typing, as in the app
     });
   }
-  for (const id of ['sort', 'maxTime', 'maxIng', 'langs', 'origin', 'updated']) {
+  for (const id of ['sort', 'maxTime', 'maxIng', 'langs', 'origin', 'added', 'updated']) {
     $(id).addEventListener('change', e => { f[id] = typeof DEFAULTS[id] === 'number' ? Number(e.target.value) : e.target.value; update(); });
   }
   $('minServings').addEventListener('input', e => { f.minServings = Number(e.target.value) || 0; update(); });
@@ -259,6 +259,7 @@ function renderControls() {
   options($('maxIng'), [[0, t('any')], ...[5, 8, 10, 12, 15].map(n => [n, String(n)])], f.maxIng);
   options($('langs'), [['', t('langAny')], ['both', t('langBoth')], ['hu', t('langHu')], ['en', t('langEn')], ['missing', t('langMissing')]], f.langs);
   options($('origin'), [['', t('originAny')], ['own', t('originOwn')], ['imported', t('originImported')]], f.origin);
+  options($('added'), [[0, t('updAny')], [7, t('upd7')], [30, t('upd30')], [90, t('upd90')]], f.added);
   options($('updated'), [[0, t('updAny')], [7, t('upd7')], [30, t('upd30')], [90, t('upd90')]], f.updated);
   $('minServings').value = f.minServings || '';
   for (const id of ['hasPhoto', 'hasVideo', 'noOptional']) $(id).checked = f[id];
@@ -300,6 +301,7 @@ async function hits() {
       (!f.langs || (f.langs === 'both' ? langs.includes('hu') && langs.includes('en')
         : f.langs === 'missing' ? !(langs.includes('hu') && langs.includes('en')) : langs.includes(f.langs))) &&
       (!f.origin || (f.origin === 'imported') === imported(r)) &&
+      (!f.added || now - Date.parse(r.created) <= f.added * 86400e3) &&
       (!f.updated || now - Date.parse(r.updated) <= f.updated * 86400e3) &&
       (!f.hasPhoto || !!r.hero || (r.steps || []).some(s => s.media && !isVideo(s.media))) &&
       (!f.hasVideo || !!r.video_url || (r.steps || []).some(s => isVideo(s.media))) &&
